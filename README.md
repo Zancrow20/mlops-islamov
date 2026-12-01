@@ -90,10 +90,45 @@ make help                          # список всех команд Makefile
 - Настроен [`.pre-commit-config.yaml`](.pre-commit-config.yaml): `ruff`, `ruff-format`, `check-yaml`, `detect-private-key`, `check-merge-conflict`, `check-added-large-files` (`--maxkb=1000`).
 - Настроен процесс разработки через feature-ветки, Pull Requests с ревью и защитой ветки `main`.
 
+### Занятие 3. Конфигурация и детерминизм
+- Все магические числа (включая порог `evaluate.threshold`) вынесены в [`params.yaml`](params.yaml), зафиксированы сиды (`np.random.seed`, `random_state`).
+- Реализована отдельная проверка на отложенном `test.csv` с quality gate ([`src/evaluate.py`](src/evaluate.py), `make eval`, `reports/eval_metrics.json`, `ROC-AUC = 0.8074 >= 0.75`).
+- Добавлен паспорт модели (`models/model_meta.json`), зафиксирован слепок окружения [`requirements.lock.txt`](requirements.lock.txt), проведены 6 экспериментов в [`reports/EXPERIMENTS.md`](reports/EXPERIMENTS.md).
+
+### Занятие 4. Версионирование данных (DVC)
+- Инициализирован DVC (`.dvc/`), датасет `data/raw/churn.csv` и модель `models/model.joblib` переведены под версионирование (`*.dvc`).
+- Настроен S3-совместимый remote `minio` (`s3://mlops/churn`), секреты вынесены в `.dvc/config.local` (вне Git).
+- Проверен откат данных по истории Git (`git checkout HEAD~1 && dvc checkout`) и создан паспорт датасета ([`data/README.md`](data/README.md)).
+
+
+## Данные
+1. DVC remote находится в MinIO; адрес S3 хранилища - `http://localhost:9000`; адрес бакета - `s3://mlops/churn`.
+2. Чтобы поднять локальный инстанс MinIO в Docker и создать бакет `mlops` нужно:
+    * Выполнить команду:
+    ```bash
+    docker run -d --name minio -p 9000:9000 -p 9001:9001 \
+      -e MINIO_ROOT_USER=change_user -e MINIO_ROOT_PASSWORD=change_password \
+      cgr.dev/chainguard/minio server /data --console-address ":9001"
+    ```
+    * `http://localhost:9001` - адрес веб-консоли; здесь надо будет авторизоваться и после этого создать бакет `mlops`: Слева Buckets → Create Bucket → имя: `mlops` → Create Bucket.
+3. Чтобы настроить ключи доступа для DVC к MinIO локально нужно выполнить 2 команды:
+    * `dvc remote modify --local minio access_key_id change_user` - выставляет логин пользователя в локальном конфиге `.dvc/config.local` (не идет в репо, находится в `.gitignore`).
+    * `dvc remote modify --local minio secret_access_key change_password` - выставляет пароль пользователя в локальном конфиге `.dvc/config.local` (не идет в репо, находится в `.gitignore`).
+4. Работа с DVC:
+    * Чтобы получить датасет и модель необходимо выполнить команду `dvc pull`, которая подтянет актуальные для текущего коммита данные.
+    * Для обновления датасета и модели необходимо использовать команды `dvc add` и `dvc push`.
+5. Паспорт датасета находится в [data/README.md](data/README.md).
+
+### Ответы на вопросы:
+1. "Почему .dvc-файл нужно коммитить, а сам датасет — нет?" - `.dvc` - небольшие текстовые указатели на конкретную версию данных, которые связаны с конкретным коммитом кода.
+2. "Что сломается, если сделать наоборот?" - если сделать наоборот, то:
+    * История Git будет постоянно раздуваться с каждым изменением датасета и модели, например, если модель весит 10 МБ, то каждое ее изменение будет добавлять в размер репозитория по 10 МБ. `git clone` будет клонировать репозиторий каждый раз всё медленнее и медленнее.
+    * Сломается DVC у всей команды — без .dvc-файлов в репозитории `dvc pull` и `dvc checkout` на другой машине не будут знать, какие версии данных и моделей скачивать из remote; при этом `dvc add` конфликтует с файлами, уже отслеживаемыми Git.
+
 ## Правила проекта
 
 1. **Никаких абсолютных путей** — только `src.config.resolve()`.
 2. **Никаких магических чисел в коде** — все параметры в `params.yaml`.
-3. **Данные и модели не коммитятся в Git** (в `.gitignore`, далее — через DVC).
+3. **Данные и модели не коммитятся в Git** (в `.gitignore`, версионируются через DVC).
 4. **Секреты — только через переменные окружения** (`.env` в `.gitignore`, шаблон в `.env.example`).
 5. **Изменения в `main` — только через ветки и Pull Request.**
