@@ -1,0 +1,140 @@
+schema: '2.0'
+stages:
+  generate:
+    cmd: python -m src.data.generate
+    deps:
+    - path: src/data/generate.py
+      hash: md5
+      md5: e65e0f35dfe3337d773ba76e594bf3bd
+      size: 5163
+    params:
+      params.yaml:
+        data.n_samples: 20000
+        seed: 42
+    outs:
+    - path: data/raw/churn.csv
+      hash: md5
+      md5: a0038705ffe95c3e1856f5f58bb0cbff
+      size: 1408863
+  prepare:
+    cmd: python -m src.data.prepare
+    deps:
+    - path: data/raw/churn.csv
+      hash: md5
+      md5: a0038705ffe95c3e1856f5f58bb0cbff
+      size: 1408863
+    - path: src/data/prepare.py
+      hash: md5
+      md5: df23559e469f3e4cb1b9a6c181b7a252
+      size: 2321
+    params:
+      params.yaml:
+        data.test_size: 0.2
+        data.val_size: 0.1
+        seed: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: ade80bf225716d28ad0c1454d2545fd3
+      size: 282733
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 49b63665b5a47b55be26ddff6cc4f5be
+      size: 987187
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 5e51e04b8dbda78562658ab3d8ca8114
+      size: 141025
+  train:
+    cmd: python -m src.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 49b63665b5a47b55be26ddff6cc4f5be
+      size: 987187
+    - path: data/processed/val.csv
+      hash: md5
+      md5: 5e51e04b8dbda78562658ab3d8ca8114
+      size: 141025
+    - path: src/features.py
+      hash: md5
+      md5: bcddc94fe8a63c0ff4a264d9dc23c697
+      size: 2236
+    - path: src/train.py
+      hash: md5
+      md5: 4527db82771a35e6f631644526cb5923
+      size: 4880
+    params:
+      params.yaml:
+        evaluate.threshold: 0.5
+        features:
+          numeric:
+          - tenure_months
+          - monthly_charges
+          - total_charges
+          - num_support_calls
+          - avg_monthly_gb
+          categorical:
+          - contract_type
+          - internet_service
+          - payment_method
+          binary:
+          - has_tech_support
+          - is_senior
+        seed: 42
+        train:
+          model: logreg
+          logreg:
+            C: 1.0
+            max_iter: 1000
+          random_forest:
+            n_estimators: 100
+            criterion: gini
+            min_samples_leaf: 3
+            max_features: sqrt
+            max_depth: 9
+          gradient_boosting:
+            learning_rate: 0.1
+            n_estimators: 100
+            subsample: 0.8
+            max_features: 0.8
+            min_samples_leaf: 10
+            max_depth: 3
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: d3295bdfd84e8207e203c5c7c81f9cff
+      size: 5674
+    - path: models/model_meta.json
+      hash: md5
+      md5: 4e77c175a5b2ade7b0cbac658ca69313
+      size: 472
+    - path: reports/train_metrics.json
+      hash: md5
+      md5: c9ae27de928a0f7799ce39954d0cca0b
+      size: 117
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: ade80bf225716d28ad0c1454d2545fd3
+      size: 282733
+    - path: models/model.joblib
+      hash: md5
+      md5: d3295bdfd84e8207e203c5c7c81f9cff
+      size: 5674
+    - path: src/evaluate.py
+      hash: md5
+      md5: bac832c74a54dce57d388c2255c63e1f
+      size: 2226
+    params:
+      params.yaml:
+        evaluate:
+          threshold: 0.5
+          min_roc_auc: 0.75
+    outs:
+    - path: reports/eval_metrics.json
+      hash: md5
+      md5: 0fb180f0a8d5673c9f95deb1aef8f657
+      size: 136
