@@ -101,7 +101,7 @@ stages:
         train:
           model: logreg
           logreg:
-            C: 1.0
+            C: 0.1
             max_iter: 1000
           random_forest:
             n_estimators: 100
@@ -119,16 +119,16 @@ stages:
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: d3295bdfd84e8207e203c5c7c81f9cff
+      md5: 41a935ca6c91607ffb254f6b855ab484
       size: 5674
     - path: models/model_meta.json
       hash: md5
-      md5: 511aa1d330474feac97a176013de0c30
-      size: 472
+      md5: 9a66f4370dee4fcbbe237b51781987a4
+      size: 473
     - path: reports/train_metrics.json
       hash: md5
-      md5: c9ae27de928a0f7799ce39954d0cca0b
-      size: 117
+      md5: f77ba8b8565683db8d03b969b7222b5c
+      size: 118
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -138,7 +138,7 @@ stages:
       size: 282733
     - path: models/model.joblib
       hash: md5
-      md5: d3295bdfd84e8207e203c5c7c81f9cff
+      md5: 41a935ca6c91607ffb254f6b855ab484
       size: 5674
     - path: src/config.py
       hash: md5
@@ -172,5 +172,5 @@ stages:
     outs:
     - path: reports/eval_metrics.json
       hash: md5
-      md5: 0fb180f0a8d5673c9f95deb1aef8f657
-      size: 136
+      md5: ee44dceefa55a3df69855166fc00f0ed
+      size: 138
