@@ -103,16 +103,16 @@ stages:
           - is_senior
         seed: 42
         train:
-          model: logreg
+          model: random_forest
           logreg:
             C: 0.1
             max_iter: 1000
           random_forest:
-            n_estimators: 100
+            n_estimators: 200
             criterion: gini
-            min_samples_leaf: 3
+            min_samples_leaf: 5
             max_features: sqrt
-            max_depth: 9
+            max_depth: 10
           gradient_boosting:
             learning_rate: 0.1
             n_estimators: 100
@@ -123,16 +123,16 @@ stages:
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: 41a935ca6c91607ffb254f6b855ab484
-      size: 5674
+      md5: 4abbb1d710950fcaa53f3cf47cb35577
+      size: 12664779
     - path: models/model_meta.json
       hash: md5
-      md5: 3d429fa112ef730ec3efbdbc38de7d37
-      size: 473
+      md5: c1964dcedcf282083decc854e6c4006c
+      size: 487
     - path: reports/train_metrics.json
       hash: md5
-      md5: f77ba8b8565683db8d03b969b7222b5c
-      size: 118
+      md5: bd5bfd5a0d06c1095d8017cf10493a77
+      size: 125
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -142,16 +142,16 @@ stages:
       size: 282733
     - path: models/model.joblib
       hash: md5
-      md5: 41a935ca6c91607ffb254f6b855ab484
-      size: 5674
+      md5: 4abbb1d710950fcaa53f3cf47cb35577
+      size: 12664779
     - path: src/config.py
       hash: md5
       md5: 2f32acccd687c1c173f377f9cb336102
       size: 1513
     - path: src/evaluate.py
       hash: md5
-      md5: 61cbc59859208a1af7b3aa96e6d1dc38
-      size: 2804
+      md5: 0a60756961a68ae5467a183b7997cfaf
+      size: 2796
     params:
       params.yaml:
         data.processed_dir: data/processed
@@ -172,16 +172,16 @@ stages:
           binary:
           - has_tech_support
           - is_senior
-        train.model: logreg
+        train.model: random_forest
     outs:
     - path: reports/eval_metrics.json
       hash: md5
-      md5: ee44dceefa55a3df69855166fc00f0ed
-      size: 138
+      md5: be1277f3b99110cd24aa2d5f128d61f2
+      size: 144
     - path: reports/roc.json
       hash: md5
-      md5: 7a4c28c58cedb2330c2fba0c86eaa8c8
-      size: 14456
+      md5: 7bad072325474e1bd2b2ea8212a7db79
+      size: 14971
   validate:
     cmd: python -m src.data.validate
     deps:
@@ -195,8 +195,8 @@ stages:
       size: 1513
     - path: src/data/validate.py
       hash: md5
-      md5: 0c20ad89635bb5fa648f2273bb170414
-      size: 2081
+      md5: 34eb07434dca5f6f705382b5581e01ad
+      size: 2063
     params:
       params.yaml:
         data.processed_dir: data/processed

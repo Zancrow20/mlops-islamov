@@ -29,16 +29,16 @@ features:
     - is_senior
 
 train:
-  model: logreg
+  model: random_forest
   logreg:
     C: 0.1
     max_iter: 1000
   random_forest:
-    n_estimators: 100
+    n_estimators: 200
     criterion: 'gini'
-    min_samples_leaf: 3
+    min_samples_leaf: 5
     max_features: 'sqrt'
-    max_depth: 9
+    max_depth: 10
   gradient_boosting:
     learning_rate: 0.1
     n_estimators: 100
