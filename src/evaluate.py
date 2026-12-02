@@ -13,7 +13,7 @@ import sys
 
 import joblib
 import pandas as pd
-from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
+from sklearn.metrics import average_precision_score, f1_score, roc_auc_score, roc_curve
 
 from src.config import TARGET, feature_columns, load_params, resolve
 from src.logging_setup import setup_logging
@@ -58,7 +58,19 @@ def main():
 
     log.info("Eval metrics written to %s", eval_path)
 
-    # 4. Завершить с кодом 1, если ROC-AUC ниже порога.
+    # 4. y_test и proba — те же переменные, по которым считаются метрики
+    fpr, tpr, _ = roc_curve(y_test, proba)
+    step = max(1, len(fpr) // 200)  # 200 точек хватает для графика
+    points = [{"fpr": float(a), "tpr": float(b)} for a, b in zip(fpr[::step], tpr[::step])]
+
+    roc_path = resolve("reports/roc.json")
+    with open(roc_path, "w", encoding="utf-8") as file:
+        json.dump(points, file, indent=2)
+        file.write("\n")
+
+    log.info("ROC curve written to %s", roc_path)
+
+    # 5. Завершить с кодом 1, если ROC-AUC ниже порога.
     gate = evaluate["min_roc_auc"]
     if eval_metrics["roc_auc"] < gate:
         log.error("ROC-AUC %.4f ниже порога %.4f", eval_metrics["roc_auc"], gate)
