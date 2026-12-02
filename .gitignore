@@ -40,3 +40,6 @@ mlflow.db
 .idea/
 .vscode/
 .DS_Store
+
+# DVC
+dvc_plots/
