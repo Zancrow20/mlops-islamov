@@ -103,7 +103,7 @@ stages:
           - is_senior
         seed: 42
         train:
-          model: random_forest
+          model: gradient_boosting
           logreg:
             C: 0.1
             max_iter: 1000
@@ -114,8 +114,8 @@ stages:
             max_features: sqrt
             max_depth: 10
           gradient_boosting:
-            learning_rate: 0.1
-            n_estimators: 100
+            learning_rate: 0.05
+            n_estimators: 200
             subsample: 0.8
             max_features: 0.8
             min_samples_leaf: 10
@@ -123,16 +123,16 @@ stages:
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: 4abbb1d710950fcaa53f3cf47cb35577
-      size: 12664779
+      md5: 1802b3f43e708400c489f6bb13e255b4
+      size: 273774
     - path: models/model_meta.json
       hash: md5
-      md5: c1964dcedcf282083decc854e6c4006c
-      size: 487
+      md5: a50b768638b949dd07f6afff53eed48f
+      size: 494
     - path: reports/train_metrics.json
       hash: md5
-      md5: bd5bfd5a0d06c1095d8017cf10493a77
-      size: 125
+      md5: 195c1b9207119c886d9ead669f614322
+      size: 128
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -142,8 +142,8 @@ stages:
       size: 282733
     - path: models/model.joblib
       hash: md5
-      md5: 4abbb1d710950fcaa53f3cf47cb35577
-      size: 12664779
+      md5: 1802b3f43e708400c489f6bb13e255b4
+      size: 273774
     - path: src/config.py
       hash: md5
       md5: 2f32acccd687c1c173f377f9cb336102
@@ -172,16 +172,16 @@ stages:
           binary:
           - has_tech_support
           - is_senior
-        train.model: random_forest
+        train.model: gradient_boosting
     outs:
     - path: reports/eval_metrics.json
       hash: md5
-      md5: be1277f3b99110cd24aa2d5f128d61f2
-      size: 144
+      md5: 7f94fa589a0a9c8af62eb6099cac6526
+      size: 149
     - path: reports/roc.json
       hash: md5
-      md5: 7bad072325474e1bd2b2ea8212a7db79
-      size: 14971
+      md5: 651af10560e2d0d75b812eb61b9af2fa
+      size: 14299
   validate:
     cmd: python -m src.data.validate
     deps:
