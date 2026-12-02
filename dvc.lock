@@ -3,6 +3,10 @@ stages:
   generate:
     cmd: python -m src.data.generate
     deps:
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/data/generate.py
       hash: md5
       md5: e65e0f35dfe3337d773ba76e594bf3bd
@@ -10,6 +14,7 @@ stages:
     params:
       params.yaml:
         data.n_samples: 20000
+        data.raw_path: data/raw/churn.csv
         seed: 42
     outs:
     - path: data/raw/churn.csv
@@ -23,12 +28,18 @@ stages:
       hash: md5
       md5: a0038705ffe95c3e1856f5f58bb0cbff
       size: 1408863
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/data/prepare.py
       hash: md5
       md5: df23559e469f3e4cb1b9a6c181b7a252
       size: 2321
     params:
       params.yaml:
+        data.processed_dir: data/processed
+        data.raw_path: data/raw/churn.csv
         data.test_size: 0.2
         data.val_size: 0.1
         seed: 42
@@ -56,6 +67,10 @@ stages:
       hash: md5
       md5: 5e51e04b8dbda78562658ab3d8ca8114
       size: 141025
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/features.py
       hash: md5
       md5: bcddc94fe8a63c0ff4a264d9dc23c697
@@ -66,6 +81,7 @@ stages:
       size: 4880
     params:
       params.yaml:
+        data.processed_dir: data/processed
         evaluate.threshold: 0.5
         features:
           numeric:
@@ -107,7 +123,7 @@ stages:
       size: 5674
     - path: models/model_meta.json
       hash: md5
-      md5: 4e77c175a5b2ade7b0cbac658ca69313
+      md5: 511aa1d330474feac97a176013de0c30
       size: 472
     - path: reports/train_metrics.json
       hash: md5
@@ -124,15 +140,35 @@ stages:
       hash: md5
       md5: d3295bdfd84e8207e203c5c7c81f9cff
       size: 5674
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/evaluate.py
       hash: md5
       md5: bac832c74a54dce57d388c2255c63e1f
       size: 2226
     params:
       params.yaml:
+        data.processed_dir: data/processed
         evaluate:
           threshold: 0.5
           min_roc_auc: 0.75
+        features:
+          numeric:
+          - tenure_months
+          - monthly_charges
+          - total_charges
+          - num_support_calls
+          - avg_monthly_gb
+          categorical:
+          - contract_type
+          - internet_service
+          - payment_method
+          binary:
+          - has_tech_support
+          - is_senior
+        train.model: logreg
     outs:
     - path: reports/eval_metrics.json
       hash: md5

@@ -2,20 +2,25 @@ stages:
   generate:
     cmd: python -m src.data.generate
     deps:
+      - src/config.py
       - src/data/generate.py
     params:
       - seed
       - data.n_samples
+      - data.raw_path
     outs:
       - data/raw/churn.csv
 
   prepare:
     cmd: python -m src.data.prepare
     deps:
+      - src/config.py
       - src/data/prepare.py
       - data/raw/churn.csv
     params:
       - seed
+      - data.raw_path
+      - data.processed_dir
       - data.test_size
       - data.val_size
     outs:
@@ -26,12 +31,14 @@ stages:
   train:
     cmd: python -m src.train
     deps:
-      - src/train.py
+      - src/config.py
       - src/features.py
+      - src/train.py
       - data/processed/train.csv
       - data/processed/val.csv
     params:
       - seed
+      - data.processed_dir
       - features
       - train
       - evaluate.threshold
@@ -45,10 +52,14 @@ stages:
   evaluate:
     cmd: python -m src.evaluate
     deps:
+      - src/config.py
       - src/evaluate.py
       - models/model.joblib
       - data/processed/test.csv
     params:
+      - data.processed_dir
+      - features
+      - train.model
       - evaluate
     metrics:
       - reports/eval_metrics.json:
