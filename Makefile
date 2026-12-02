@@ -31,3 +31,6 @@ test:            ## Прогнать тесты
 
 lint:            ## Проверить стиль
 	ruff check src tests
+
+pipeline: 		## Воспроизвести пайплайн
+	dvc repro
