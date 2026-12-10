@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import platform
 import subprocess
@@ -30,6 +31,49 @@ from src.features import build_preprocessor
 from src.logging_setup import setup_logging
 
 log = setup_logging()
+
+
+def log_to_mlflow(
+    params: dict[str, Any],
+    pipe: Pipeline,
+    metrics: dict[str, Any],
+    input_example: pd.DataFrame,
+    y_val: pd.Series,
+    proba: np.ndarray,
+) -> None:
+    """Логирует параметры, метрики, конфиг и модель в MLflow."""
+    import matplotlib
+
+    matplotlib.use("Agg")  # без этого упадёт в среде без дисплея (CI/Docker)
+
+    import matplotlib.pyplot as plt
+    import mlflow
+    import mlflow.sklearn
+    from sklearn.metrics import RocCurveDisplay
+
+    mlflow_cfg = params["mlflow"]
+    mlflow.set_tracking_uri(mlflow_cfg["tracking_uri"])
+    mlflow.set_experiment(mlflow_cfg["experiment_name"])
+
+    name = params["train"]["model"]
+    numeric_metrics = {k: float(v) for k, v in metrics.items() if isinstance(v, (int, float))}
+
+    with mlflow.start_run():
+        mlflow.log_params({"model": name, "seed": params["seed"]})
+        mlflow.log_params({f"{name}.{k}": v for k, v in params["train"][name].items()})
+        mlflow.log_metrics(numeric_metrics)
+        mlflow.set_tag("git_sha", git_sha())
+        mlflow.log_artifact(str(resolve("params.yaml")))
+        mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
+
+        # val_df[TARGET] и proba — те же переменные, по которым считаются метрики
+        fig, ax = plt.subplots(figsize=(5, 5))
+        RocCurveDisplay.from_predictions(y_val, proba, ax=ax)
+        fig.savefig("reports/roc_curve.png", dpi=100, bbox_inches="tight")
+        mlflow.log_artifact("reports/roc_curve.png")
+        plt.close(fig)
+
+        mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
 
 
 def git_sha() -> str:
@@ -62,6 +106,15 @@ def build_model(params: dict[str, Any]):
 
 
 def main() -> None:
+    # 0. Парсим аргумент --no-mlflow
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--no-mlflow",
+        action="store_true",
+        help="обучить без логирования в MLflow",
+    )
+    args = parser.parse_args()
+
     params = load_params()
     data = params["data"]
     evaluate = params["evaluate"]
@@ -134,6 +187,9 @@ def main() -> None:
     # 10. Логгирование
     log.info("Модель сохранена: %s", model_path)
     log.info("Метрики на val: %s", metrics)
+
+    if not args.no_mlflow and params["mlflow"]["enabled"]:
+        log_to_mlflow(params, pipe, metrics, X_train.head(5), y_val, proba)
 
 
 if __name__ == "__main__":
