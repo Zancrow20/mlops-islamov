@@ -25,6 +25,7 @@ htmlcov/
 !/reports/.gitkeep
 !/reports/*.json
 !/reports/*.md
+!/reports/mlflow_compare.png
 
 # MLflow локальный бэкенд
 mlruns/

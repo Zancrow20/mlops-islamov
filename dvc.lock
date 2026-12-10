@@ -57,7 +57,7 @@ stages:
       md5: 5e51e04b8dbda78562658ab3d8ca8114
       size: 141025
   train:
-    cmd: python -m src.train
+    cmd: python -m src.train --no-mlflow
     deps:
     - path: data/processed/train.csv
       hash: md5
@@ -81,12 +81,12 @@ stages:
       size: 2236
     - path: src/train.py
       hash: md5
-      md5: 4527db82771a35e6f631644526cb5923
-      size: 4880
+      md5: 10d8e88b3871e11335481eae1619e7cd
+      size: 7049
     params:
       params.yaml:
         data.processed_dir: data/processed
-        evaluate.threshold: 0.5
+        evaluate.threshold: 0.241
         features:
           numeric:
           - tenure_months
@@ -127,12 +127,12 @@ stages:
       size: 5674
     - path: models/model_meta.json
       hash: md5
-      md5: 4f50c7ba62174c7d1c54576966757f01
-      size: 473
+      md5: 163471c1ac95c32d553862f499da73b0
+      size: 472
     - path: reports/train_metrics.json
       hash: md5
-      md5: c2e57fe124319e54e8e428e16f93e15f
-      size: 118
+      md5: 13241545009f1ecb362ce744a913ee13
+      size: 117
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -156,7 +156,7 @@ stages:
       params.yaml:
         data.processed_dir: data/processed
         evaluate:
-          threshold: 0.5
+          threshold: 0.241
           min_roc_auc: 0.75
         features:
           numeric:
@@ -176,8 +176,8 @@ stages:
     outs:
     - path: reports/eval_metrics.json
       hash: md5
-      md5: b07cbd01dd0d8473acbd0761ad0264c6
-      size: 138
+      md5: e7caa36f305463d05a05db658bef0d5c
+      size: 139
     - path: reports/roc.json
       hash: md5
       md5: 6911c39bbbecffcdbc3b96002b8a6bf5
