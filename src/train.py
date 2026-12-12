@@ -21,6 +21,7 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+import yaml
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
@@ -40,8 +41,9 @@ def log_to_mlflow(
     input_example: pd.DataFrame,
     y_val: pd.Series,
     proba: np.ndarray,
+    pred: np.ndarray,
 ) -> None:
-    """Логирует параметры, метрики, конфиг и модель в MLflow."""
+    """Логирует параметры, метрики, конфиг, графики и модель в MLflow."""
     import matplotlib
 
     matplotlib.use("Agg")  # без этого упадёт в среде без дисплея (CI/Docker)
@@ -49,7 +51,7 @@ def log_to_mlflow(
     import matplotlib.pyplot as plt
     import mlflow
     import mlflow.sklearn
-    from sklearn.metrics import RocCurveDisplay
+    from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay
 
     mlflow_cfg = params["mlflow"]
     mlflow.set_tracking_uri(mlflow_cfg["tracking_uri"])
@@ -62,18 +64,40 @@ def log_to_mlflow(
         mlflow.log_params({"model": name, "seed": params["seed"]})
         mlflow.log_params({f"{name}.{k}": v for k, v in params["train"][name].items()})
         mlflow.log_metrics(numeric_metrics)
-        mlflow.set_tag("git_sha", git_sha())
-        mlflow.log_artifact(str(resolve("params.yaml")))
-        mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
 
-        # val_df[TARGET] и proba — те же переменные, по которым считаются метрики
+        mlflow.set_tag("git_sha", git_sha())
+        mlflow.set_tag("data_md5", data_md5())
+
+        mlflow.log_artifact(str(resolve("params.yaml")))
+
+        roc_path = resolve("reports/roc_curve.png")
         fig, ax = plt.subplots(figsize=(5, 5))
         RocCurveDisplay.from_predictions(y_val, proba, ax=ax)
-        fig.savefig("reports/roc_curve.png", dpi=100, bbox_inches="tight")
-        mlflow.log_artifact("reports/roc_curve.png")
+        fig.savefig(roc_path, dpi=100, bbox_inches="tight")
+        mlflow.log_artifact(str(roc_path))
+        plt.close(fig)
+
+        cm_path = resolve("reports/confusion_matrix.png")
+        fig, ax = plt.subplots(figsize=(5, 5))
+        ConfusionMatrixDisplay.from_predictions(y_val, pred, ax=ax)
+        fig.savefig(cm_path, dpi=100, bbox_inches="tight")
+        mlflow.log_artifact(str(cm_path))
         plt.close(fig)
 
         mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
+
+
+def data_md5(path: str = "data/raw/churn.csv") -> str:
+    """Хеш сырых данных из dvc.lock (или 'unknown', если файл недоступен)."""
+    try:
+        with open(resolve("dvc.lock"), encoding="utf-8") as file:
+            lock = yaml.safe_load(file)
+        for out in lock["stages"]["generate"]["outs"]:
+            if out["path"] == path:
+                return str(out["md5"])
+    except Exception:
+        pass
+    return "unknown"
 
 
 def git_sha() -> str:
@@ -189,7 +213,7 @@ def main() -> None:
     log.info("Метрики на val: %s", metrics)
 
     if not args.no_mlflow and params["mlflow"]["enabled"]:
-        log_to_mlflow(params, pipe, metrics, X_train.head(5), y_val, proba)
+        log_to_mlflow(params, pipe, metrics, X_train.head(5), y_val, proba, pred)
 
 
 if __name__ == "__main__":
