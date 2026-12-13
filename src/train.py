@@ -84,7 +84,12 @@ def log_to_mlflow(
         mlflow.log_artifact(str(cm_path))
         plt.close(fig)
 
-        mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
+        mlflow.sklearn.log_model(
+            pipe,
+            artifact_path="model",
+            input_example=input_example,
+            registered_model_name=mlflow_cfg["registered_model_name"],
+        )
 
 
 def data_md5(path: str = "data/raw/churn.csv") -> str:
