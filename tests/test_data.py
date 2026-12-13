@@ -55,3 +55,20 @@ def test_split_is_deterministic(raw_df: pd.DataFrame, params: dict[str, Any]) ->
     pd.testing.assert_frame_equal(val_a, val_b)
     pd.testing.assert_frame_equal(test_a, test_b)
     assert len(train_a) + len(val_a) + len(test_a) == len(cleaned)
+
+
+def test_no_duplicate_customers(
+    raw_df: pd.DataFrame,
+    split_dfs: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame],
+) -> None:
+    """Нет дублей customer_id в сырых данных и пересечений клиентов между train/val/test."""
+    assert raw_df["customer_id"].is_unique, "обнаружены дубликаты customer_id"
+
+    train_df, val_df, test_df = split_dfs
+    train_ids = set(train_df["customer_id"])
+    val_ids = set(val_df["customer_id"])
+    test_ids = set(test_df["customer_id"])
+
+    assert train_ids.isdisjoint(val_ids), "пересечение клиентов между train и val"
+    assert train_ids.isdisjoint(test_ids), "пересечение клиентов между train и test"
+    assert val_ids.isdisjoint(test_ids), "пересечение клиентов между val и test"

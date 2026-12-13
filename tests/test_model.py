@@ -141,3 +141,64 @@ def test_batch_inference_is_fast_enough(
     trained_pipeline.predict_proba(batch)
     elapsed = time.perf_counter() - start
     assert elapsed < 1.0, f"инференс 1000 строк занял {elapsed:.2f} с"
+
+
+def test_no_target_leakage_in_features(
+    trained_pipeline: Pipeline, split_dfs: SplitDfs, cols: list[str]
+) -> None:
+    """Проверяет отсутствие прямой и статистической утечки таргета в признаки:
+    1) TARGET отсутствует в feature_names_in_ и выходных колонках препроцессора;
+    2) ни один числовой/бинарный признак не коррелирует с таргетом подозрительно сильно (|r| >= 0.90)."""
+    train_df, _, _ = split_dfs
+
+    input_features = list(trained_pipeline.feature_names_in_)
+    assert TARGET not in input_features
+    assert "customer_id" not in input_features
+
+    out_features = list(trained_pipeline.named_steps["preprocess"].get_feature_names_out())
+    assert all(TARGET not in name for name in out_features)
+
+    numeric_df = train_df[cols].select_dtypes(include="number")
+    corrs = numeric_df.corrwith(train_df[TARGET]).abs()
+    leaked = corrs[corrs >= 0.90]
+    assert leaked.empty, f"подозрение на утечку таргета в признаках: {leaked.to_dict()}"
+
+
+def test_single_row_prediction(trained_pipeline: Pipeline, split_dfs: SplitDfs, cols: list[str]) -> None:
+    """Модель корректно предсказывает на датафрейме из ровно одной строки (как /predict в API)."""
+    _, _, test_df = split_dfs
+    single = test_df[cols].iloc[[0]]
+
+    proba = trained_pipeline.predict_proba(single)
+    pred = trained_pipeline.predict(single)
+
+    assert proba.shape == (1, 2)
+    assert np.isclose(float(proba.sum()), 1.0)
+    assert 0.0 <= float(proba[0, 1]) <= 1.0
+    assert pred.shape == (1,)
+    assert int(pred[0]) in (0, 1)
+
+
+def test_longer_tenure_decreases_churn_risk(
+    trained_pipeline: Pipeline, split_dfs: SplitDfs, cols: list[str]
+) -> None:
+    """Свой поведенческий тест: давний клиент (60 мес.) имеет ниже риск ухода, чем новый (1 мес.).
+
+    Ловит поломки числового пайплайна (StandardScaler / SimpleImputer в num_pipe),
+    потерю или обнуление признака tenure_months, инверсию знака коэффициентов
+    и смещение таргета относительно признаков.
+    """
+    _, _, test_df = split_dfs
+    base = test_df[cols].head(200).copy()
+    newcomer, loyal = base.copy(), base.copy()
+
+    newcomer.loc[:, "tenure_months"] = 1
+    newcomer.loc[:, "total_charges"] = newcomer["monthly_charges"] * 1
+
+    loyal.loc[:, "tenure_months"] = 60
+    loyal.loc[:, "total_charges"] = loyal["monthly_charges"] * 60
+
+    assert (
+        trained_pipeline.predict_proba(loyal)[:, 1].mean()
+        < trained_pipeline.predict_proba(newcomer)[:, 1].mean()
+    )
