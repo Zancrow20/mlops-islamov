@@ -134,6 +134,16 @@ def build_model(params: dict[str, Any]):
     raise ValueError(f"Неизвестная модель: {model_name}")
 
 
+def build_pipeline(params: dict[str, Any]) -> Pipeline:
+    """Собирает единый Pipeline: препроцессор + модель из params.yaml."""
+    return Pipeline(
+        steps=[
+            ("preprocess", build_preprocessor(params)),
+            ("model", build_model(params)),
+        ]
+    )
+
+
 def main() -> None:
     # 0. Парсим аргумент --no-mlflow
     parser = argparse.ArgumentParser()
@@ -164,12 +174,7 @@ def main() -> None:
     X_val, y_val = val_df[cols], val_df[TARGET]
 
     # 3. Создать Pipeline(препроцессор + RandomForestClassifier)
-    pipe = Pipeline(
-        steps=[
-            ("preprocess", build_preprocessor(params)),
-            ("model", build_model(params)),
-        ]
-    )
+    pipe = build_pipeline(params)
 
     # 4. Обучить модель на train
     pipe.fit(X_train, y_train)

@@ -11,6 +11,8 @@ TODO (занятие 1):
 
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
@@ -27,10 +29,30 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def split(df: pd.DataFrame, params: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Разбивает датафрейм на train/val/test со стратификацией по TARGET."""
+    data = params["data"]
+    seed = params["seed"]
+
+    train_val, test = train_test_split(
+        df,
+        test_size=data["test_size"],
+        random_state=seed,
+        stratify=df[TARGET],
+    )
+    val_ratio = data["val_size"] / (1.0 - data["test_size"])
+    train, val = train_test_split(
+        train_val,
+        test_size=val_ratio,
+        random_state=seed,
+        stratify=train_val[TARGET],
+    )
+    return train, val, test
+
+
 def main() -> None:
     params = load_params()
     data = params["data"]
-    seed = params["seed"]
 
     # 1. Прочитать raw данные с помощью pd.read_csv()
     raw = pd.read_csv(resolve(data["raw_path"]))
@@ -39,21 +61,7 @@ def main() -> None:
     df = clean(raw)
 
     # 3. Разбить на train/val/test со stratify по churn
-    train_val, test = train_test_split(
-        df,
-        test_size=data["test_size"],
-        random_state=seed,
-        stratify=df[TARGET],
-    )
-
-    val_ratio = data["val_size"] / (1.0 - data["test_size"])
-
-    train, val = train_test_split(
-        train_val,
-        test_size=val_ratio,
-        random_state=seed,
-        stratify=train_val[TARGET],
-    )
+    train, val, test = split(df, params)
 
     # 4. Сохранить три CSV в data/processed/
     out_dir = resolve(data["processed_dir"])
