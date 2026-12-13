@@ -66,3 +66,4 @@ service:
   model_stage: Production
   model_alias: champion
   model_path: models/model.joblib
+  min_roc_auc_delta: 0.005

@@ -2,31 +2,30 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
-from typing import Any
 
 import mlflow
 import pandas as pd
-import yaml
 from mlflow import MlflowClient
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.config import load_params, resolve  # noqa: E402
+from src.logging_setup import setup_logging  # noqa: E402
+
+log = setup_logging()
 
 
-def load_params() -> dict[str, Any]:
-    with open(ROOT / "params.yaml", encoding="utf-8") as file:
-        return yaml.safe_load(file)
-
-
-def get_champion_run_id(client: MlflowClient, model_name: str) -> str | None:
+def get_champion_run_id(client: MlflowClient, model_name: str, alias: str, stage: str) -> str | None:
     """Возвращает run_id текущего чемпиона из Model Registry (если он уже есть)."""
     try:
-        mv = client.get_model_version_by_alias(model_name, "champion")
+        mv = client.get_model_version_by_alias(model_name, alias)
         return mv.run_id
     except Exception:
         pass
     try:
-        versions = client.get_latest_versions(model_name, stages=["Production"])
+        versions = client.get_latest_versions(model_name, stages=[stage])
         if versions:
             return versions[0].run_id
     except Exception:
@@ -54,10 +53,16 @@ def format_metric(row: pd.Series, key: str) -> str:
 def main() -> None:
     params = load_params()
     mlflow_cfg = params["mlflow"]
+    service_cfg = params["service"]
 
     mlflow.set_tracking_uri(mlflow_cfg["tracking_uri"])
     client = MlflowClient()
-    champion_run_id = get_champion_run_id(client, mlflow_cfg["registered_model_name"])
+    champion_run_id = get_champion_run_id(
+        client,
+        mlflow_cfg["registered_model_name"],
+        service_cfg["model_alias"],
+        service_cfg["model_stage"],
+    )
 
     runs = mlflow.search_runs(
         experiment_names=[mlflow_cfg["experiment_name"]],
@@ -104,10 +109,10 @@ def main() -> None:
                 f"| {champ_mark} | `{model}` | `{hp}` | {roc_auc} | {pr_auc} | {f1} | {sha} | {date_str} |"
             )
 
-    out_path = ROOT / "reports" / "LEADERBOARD.md"
+    out_path = resolve("reports/LEADERBOARD.md")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"Лидерборд сохранён в {out_path} ({len(runs)} прогонов)")
+    log.info("Лидерборд сохранён в %s (%d прогонов)", out_path, len(runs))
 
 
 if __name__ == "__main__":
