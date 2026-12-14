@@ -1,5 +1,7 @@
 # Churn MLOps
 
+![CI](https://github.com/Zancrow20/mlops-islamov/actions/workflows/ci.yml/badge.svg)
+
 Сквозной учебный MLOps-проект: воспроизводимый ML-пайплайн и сервис предсказания оттока клиентов телеком-оператора (`churn`).
 
 ## Задача
@@ -132,6 +134,7 @@ make help                          # список всех команд Makefile
 1. DVC remote находится в MinIO; адрес S3 хранилища - `http://localhost:9000`; адрес бакета - `s3://mlops/churn`.
 2. Чтобы поднять локальный инстанс MinIO в Docker и создать бакет `mlops` нужно:
    - Выполнить команду:
+
    ```bash
    docker run -d --name minio -p 9000:9000 -p 9001:9001 \
      -e MINIO_ROOT_USER=change_user -e MINIO_ROOT_PASSWORD=change_password \
@@ -139,6 +142,7 @@ make help                          # список всех команд Makefile
    ```
 
    - `http://localhost:9001` - адрес веб-консоли; здесь надо будет авторизоваться и после этого создать бакет `mlops`: Слева Buckets → Create Bucket → имя: `mlops` → Create Bucket.
+
 3. Чтобы настроить ключи доступа для DVC к MinIO локально нужно выполнить 2 команды:
    - `dvc remote modify --local minio access_key_id change_user` - выставляет логин пользователя в локальном конфиге `.dvc/config.local` (не идет в репо, находится в `.gitignore`).
    - `dvc remote modify --local minio secret_access_key change_password` - выставляет пароль пользователя в локальном конфиге `.dvc/config.local` (не идет в репо, находится в `.gitignore`).
