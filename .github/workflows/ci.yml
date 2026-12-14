@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -56,3 +60,33 @@ jobs:
         with:
           name: metrics
           path: reports/
+
+      - name: Опубликовать метрики в PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'reports/eval_metrics.json';
+            if (!fs.existsSync(path)) {
+              core.warning('Файл reports/eval_metrics.json не найден');
+              return;
+            }
+            const m = JSON.parse(fs.readFileSync(path, 'utf8'));
+            const body = [
+              '## Метрики этого PR',
+              '',
+              `Модель: \`${m.model}\`, порог: \`${m.threshold}\` (выборка CI: 4000 строк)`,
+              '',
+              '| Метрика | Значение |',
+              '|---|---|',
+              `| ROC-AUC | ${m.roc_auc.toFixed(4)} |`,
+              `| PR-AUC | ${m.pr_auc.toFixed(4)} |`,
+              `| F1 | ${m.f1.toFixed(4)} |`,
+            ].join('\n');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
