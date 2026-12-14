@@ -15,18 +15,33 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v6
+      - id: setup-py
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-          cache: pip
+
+      - name: Кэш виртуального окружения
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-quality-${{ runner.os }}-py${{ steps.setup-py.outputs.python-version }}-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
 
       - name: Установить зависимости
+        if: steps.cache-venv.outputs.cache-hit != 'true'
         run: |
-          python -m pip install -U pip
-          pip install -r requirements.txt -r requirements-dev.txt
+          python -m venv .venv
+          .venv/bin/python -m pip install -U pip
+          .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Добавить .venv в PATH
+        run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Линтер
-        run: ruff check src tests
+        run: ruff check src tests scripts
+
+      - name: Проверка формата
+        run: ruff format --check src tests scripts
 
       - name: Тесты
         run: pytest --cov=src --cov-report=term-missing
@@ -38,12 +53,27 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v6
+      - id: setup-py
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-          cache: pip
 
-      - run: pip install -r requirements.txt
+      - name: Кэш виртуального окружения
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-pipeline-${{ runner.os }}-py${{ steps.setup-py.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Установить зависимости
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -U pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Добавить .venv в PATH
+        run: echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Воспроизвести пайплайн
         # На маленькой выборке: в CI нужна проверка, что пайплайн жив,

@@ -26,6 +26,7 @@ htmlcov/
 !/reports/*.json
 !/reports/*.md
 !/reports/mlflow_compare.png
+!/reports/ci_blocked_pr.png
 
 # MLflow локальный бэкенд
 mlruns/
