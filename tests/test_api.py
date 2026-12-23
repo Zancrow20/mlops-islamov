@@ -126,3 +126,27 @@ def test_predict_returns_503_when_model_not_loaded(client: TestClient) -> None:
         assert resp.status_code == 503
     finally:
         app_module.holder.model = saved_model
+
+
+def test_reload_updates_model_version(client: TestClient) -> None:
+    def _fake_load() -> None:
+        app_module.holder.version = "test:reloaded-v2"
+
+    prev_version = app_module.holder.version
+    try:
+        with patch.object(app_module.holder, "load", side_effect=_fake_load):
+            resp = client.post("/reload")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "reloaded"
+        assert body["previous_version"] == prev_version
+        assert body["model_version"] == "test:reloaded-v2"
+    finally:
+        app_module.holder.version = prev_version
+
+
+def test_reload_failure_returns_500_and_keeps_old_model(client: TestClient) -> None:
+    with patch.object(app_module.holder, "load", side_effect=RuntimeError("registry error")):
+        resp = client.post("/reload")
+    assert resp.status_code == 500
+    assert client.get("/health").json()["model_loaded"] is True

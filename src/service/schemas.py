@@ -80,3 +80,9 @@ class Explanation(BaseModel):
     model_version: str
     method: Literal["linear_contribution", "global_importance"]
     top_features: list[FeatureContribution]
+
+
+class ReloadResponse(BaseModel):
+    status: str
+    previous_version: str
+    model_version: str

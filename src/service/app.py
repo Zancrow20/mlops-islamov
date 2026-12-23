@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -21,9 +22,11 @@ from src.service.schemas import (
     FeatureContribution,
     HealthResponse,
     Prediction,
+    ReloadResponse,
 )
 
 log = setup_logging()
+_reload_lock = threading.Lock()
 
 
 @asynccontextmanager
@@ -166,4 +169,22 @@ def explain(customer: Customer) -> Explanation:
         top_features=[
             FeatureContribution(feature=name, contribution=round(float(val), 6)) for name, val in pairs
         ],
+    )
+
+
+@app.post("/reload", response_model=ReloadResponse, tags=["service"])
+def reload_model() -> ReloadResponse:
+    """Перезагружает модель из MLflow Registry (или локального файла) без рестарта сервиса."""
+    previous_version = holder.version
+    with _reload_lock:
+        try:
+            holder.load()
+        except Exception as exc:
+            log.error("Не удалось перезагрузить модель: %s", exc)
+            raise HTTPException(status_code=500, detail=f"Не удалось перезагрузить модель: {exc}") from exc
+    log.info("Модель перезагружена: %s -> %s", previous_version, holder.version)
+    return ReloadResponse(
+        status="reloaded",
+        previous_version=previous_version,
+        model_version=holder.version,
     )

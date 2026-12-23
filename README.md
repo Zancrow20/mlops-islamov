@@ -43,6 +43,8 @@ make lint                          # проверить код линтером 
 pre-commit install                 # установить локальные git-хуки
 pre-commit run --all-files         # прогнать все pre-commit проверки вручную
 make help                          # список всех команд Makefile
+make mlflow                        # запустить локальный MLflow UI/Registry (порт 5001)
+make serve                         # запустить FastAPI-сервис локально (порт 8000)
 ```
 
 Для смены модели достаточно изменить `train.model` в `params.yaml` (`logreg`, `random_forest` или `gradient_boosting`) и повторно запустить `make train` — править код не требуется.
@@ -201,6 +203,97 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускае
 | **Total duration** |                     **1m 30s (90 с)** |                            **37s** |  **2.4×** |
 
 **Проверка блокировки мержа:** в тестовом PR #18 [test/break-behavioral-test](https://github.com/Zancrow20/mlops-islamov/pull/18) (закрыт без мержа) был намеренно инвертирован знак `support_calls` в `src/data/generate.py`. Несмотря на зелёный `pipeline` (`ROC-AUC = 0.8279`), поведенческий тест уронил обязательный чек `CI / quality`, заблокировав мерж — скриншот в [`reports/ci_blocked_pr.png`](reports/ci_blocked_pr.png).
+
+## HTTP API (контракт сервиса)
+
+Инференс-сервис поднимается локально командой `make serve` (базовый URL: `http://localhost:8000`, интерактивная документация: `/docs`, `/redoc`, схема OpenAPI: `/openapi.json`).
+
+Каждый ответ содержит заголовок `X-Request-ID`. Если клиент передаёт свой `X-Request-ID` в запросе, сервис пробрасывает его в ответ и во все строки логов для сквозной трассировки; иначе генерируется UUID v4.
+
+### Эндпоинты
+
+| Метод и путь          | Назначение                                                  | Тело запроса                 | Успешный ответ (`200 OK`)                                   |
+| --------------------- | ----------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------- |
+| `GET /health`         | Проверка готовности процесса и модели                       | —                            | `status` (`ok`/`degraded`), `model_loaded`, `model_version` |
+| `POST /predict`       | Прогноз оттока для одного клиента                           | `Customer`                   | `churn_probability`, `churn`, `threshold`, `model_version`  |
+| `POST /predict/batch` | Батчевый прогноз (от 1 до 1000 клиентов)                    | `{"items": [Customer, ...]}` | `predictions: [Prediction, ...]`, `count`                   |
+| `POST /explain`       | Прогноз + топ-5 факторов, повлиявших на решение             | `Customer`                   | `Prediction` + `method`, `top_features`                     |
+| `POST /reload`        | Перезагрузка модели из MLflow Registry / диска без рестарта | —                            | `status`, `previous_version`, `model_version`               |
+
+### Формат объекта `Customer`
+
+| Поле                | Тип             | Обязательно | Допустимые значения / диапазон                                             | Описание                                           |
+| ------------------- | --------------- | :---------: | -------------------------------------------------------------------------- | -------------------------------------------------- |
+| `tenure_months`     | `int`           |     да      | `0..200`                                                                   | Стаж клиента в месяцах                             |
+| `monthly_charges`   | `float`         |     да      | `0..1000`                                                                  | Ежемесячный платёж                                 |
+| `total_charges`     | `float \| null` |     нет     | `>= 0`                                                                     | Суммарные начисления (`null` заполняется медианой) |
+| `contract_type`     | `string`        |     да      | `"month-to-month"`, `"one_year"`, `"two_year"`                             | Тип контракта                                      |
+| `internet_service`  | `string`        |     да      | `"fiber"`, `"dsl"`, `"none"`                                               | Тип интернета                                      |
+| `payment_method`    | `string`        |     да      | `"electronic_check"`, `"mailed_check"`, `"bank_transfer"`, `"credit_card"` | Способ оплаты                                      |
+| `num_support_calls` | `int`           |     да      | `0..100`                                                                   | Число обращений в поддержку                        |
+| `has_tech_support`  | `int`           |     да      | `0` или `1`                                                                | Подключена ли техподдержка                         |
+| `is_senior`         | `int`           |     да      | `0` или `1`                                                                | Пожилой клиент                                     |
+| `avg_monthly_gb`    | `float`         |     да      | `0..5000`                                                                  | Средний трафик, ГБ/мес                             |
+
+### Примеры запросов и ответов
+
+**`POST /predict`** (пример тела лежит в [`examples/request.json`](examples/request.json)):
+
+```json
+{
+  "churn_probability": 0.925187,
+  "churn": 1,
+  "threshold": 0.241,
+  "model_version": "registry:churn-classifier@champion (v3)"
+}
+```
+
+**`POST /explain`** (поле `method` равно `"linear_contribution"` для локальных вкладов линейной модели или `"global_importance"` для глобальной важности деревьев):
+
+```json
+{
+  "churn_probability": 0.925187,
+  "churn": 1,
+  "threshold": 0.241,
+  "model_version": "registry:churn-classifier@champion (v3)",
+  "method": "linear_contribution",
+  "top_features": [
+    { "feature": "num__tenure_months", "contribution": 1.207725 },
+    { "feature": "num__num_support_calls", "contribution": 0.914723 },
+    { "feature": "num__monthly_charges", "contribution": 0.884607 },
+    {
+      "feature": "cat__contract_type_month-to-month",
+      "contribution": 0.771167
+    },
+    {
+      "feature": "cat__payment_method_electronic_check",
+      "contribution": 0.244573
+    }
+  ]
+}
+```
+
+### Коды ответов
+
+| Код   | Значение                                                                                                                       | Что делать потребителю                                              |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `200` | Успешная обработка запроса                                                                                                     | Использовать тело ответа                                            |
+| `422` | Ошибка валидации входного JSON (пропущено поле, значение вне диапазона, неизвестная категория, пустой батч или > 1000 записей) | Исправить запрос по массиву `detail` — повтор без правок бессмыслен |
+| `500` | Внутренняя ошибка сервиса (в т.ч. неудачная перезагрузка в `POST /reload`; при этом прежняя модель остаётся в памяти)          | Проверить логи по `X-Request-ID`                                    |
+| `503` | Модель не загружена (`GET /health` возвращает `status: "degraded"`)                                                            | Повторить позже или переключить трафик на другую реплику            |
+
+### Производительность: 100 одиночных запросов против 1 батча на 100 записей
+
+| Режим                                           | Суммарное время | Время на 1 клиента | Ускорение |
+| ----------------------------------------------- | --------------: | -----------------: | --------: |
+| 100 × `POST /predict` (последовательно, `curl`) |       `0.841 s` |         `~8.41 ms` |      `1×` |
+| 1 × `POST /predict/batch` (100 записей)         |      `0.0049 s` |        `~0.049 ms` | **~172×** |
+
+**Почему батч быстрее на два порядка:**
+
+1. **Сетевой и HTTP-оверхед:** в 100 одиночных вызовах 100 раз стартует `curl`, 100 раз открывается TCP-соединение, парсится JSON, выполняется middleware и пишется лог; в батче всё это делается 1 раз.
+2. **Накладные расходы Python/pandas:** одиночный `/predict` 100 раз читает `params.yaml`, создаёт 100 мини-`DataFrame` и 100 раз вызывает `ColumnTransformer.transform()`.
+3. **Векторизация (SIMD / BLAS):** на батче `(100, d)` матричное умножение `X @ w` выполняется одним вызовом нативной C/BLAS-библиотеки с использованием векторных инструкций CPU, без Python-цикла по строкам.
 
 ## Правила проекта
 
