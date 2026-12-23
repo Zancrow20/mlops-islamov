@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint
+.PHONY: help install check data prepare train eval test lint pipeline leaderboard mlflow serve
 
 PY := python
 
@@ -37,3 +37,9 @@ pipeline: 		## Воспроизвести пайплайн
 
 leaderboard:     ## Собрать таблицу лидеров из MLflow
 	$(PY) scripts/leaderboard.py
+
+serve:           ## Запустить сервис локально
+	uvicorn src.service.app:app --host 0.0.0.0 --port 8000 --reload
+
+mlflow:          ## Запустить MLflow UI/Registry на порту 5001
+	mlflow server --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts --host 127.0.0.1 --port 5001

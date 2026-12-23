@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from typing import Any
 
@@ -100,6 +101,8 @@ class ModelHolder:
         }
 
     def _try_registry(self, params: dict[str, Any]) -> bool:
+        os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
+        os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "5")
         try:
             import mlflow
             import mlflow.sklearn
