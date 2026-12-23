@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint pipeline leaderboard mlflow serve
+.PHONY: help install check data prepare train eval test lint pipeline leaderboard mlflow serve docker-build docker-run
 
 PY := python
 
@@ -43,3 +43,9 @@ serve:           ## Запустить сервис локально
 
 mlflow:          ## Запустить MLflow UI/Registry на порту 5001
 	mlflow server --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts --host 127.0.0.1 --port 5001
+
+docker-build:    ## Собрать Docker-образ сервиса
+	docker build -f docker/Dockerfile -t churn-service:local .
+
+docker-run:      ## Запустить контейнер с монтированием models/ (ro)
+	docker run --rm -p 8000:8000 -v $(PWD)/models:/app/models:ro churn-service:local
