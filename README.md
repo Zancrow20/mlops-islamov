@@ -304,6 +304,26 @@ make docker-build                  # собрать образ churn-service:loc
 make docker-run                    # запустить контейнер с монтированием models/ (read-only)
 ```
 
+### Оптимизация размера образа
+
+Пошаговые замеры на `docker images` (сравнение от наивного образа до финального `churn-service:local`):
+
+| Этап оптимизации                                                                   | Контекст сборки | `CONTENT SIZE` | `DISK USAGE` | Изменение `CONTENT SIZE` |
+| ---------------------------------------------------------------------------------- | --------------: | -------------: | -----------: | -----------------------: |
+| 1. Исходный (`python:3.11`, без `.dockerignore`, single-stage, `requirements.txt`) |       `1.06 GB` |      `1.38 GB` |    `5.49 GB` |                  базовый |
+| 2. + `.dockerignore`                                                               |       `2.65 kB` |      `1.07 GB` |    `4.00 GB` |       `−310 MB` (`−22%`) |
+| 3. + `python:3.11-slim` + `--no-cache-dir`                                         |       `2.01 kB` |       `517 MB` |    `2.40 GB` |       `−553 MB` (`−52%`) |
+| 4. + multi-stage (`builder` → `runtime`, без `build-essential`)                    |       `2.01 kB` |       `413 MB` |    `1.98 GB` |       `−104 MB` (`−20%`) |
+| 5. + отдельные `docker/requirements-service.txt` (`churn-service:local`)           |        `< 1 MB` |   **`162 MB`** | **`768 MB`** |   **`−251 MB` (`−61%`)** |
+
+Итого: размер образа снижен с **`1.38 GB` до `162 MB` (в 8.5×)**, место на диске — с `5.49 GB` до `768 MB` (в 7.1×), контекст сборки — с `1.06 GB` до `2.65 kB`.
+
+### Анализ слоёв (`docker history churn-service:local`) и проверка non-root
+
+- **Самый тяжёлый слой:** `COPY --from=builder /install /usr/local` — **`438 MB`** (~72% от суммы слоёв). В нём лежат рантайм-библиотеки научного стека (`scipy`, `scikit-learn`, `pandas`, `numpy`) вместе с их нативными C/C++/Fortran-расширениями и OpenBLAS.
+- **Остальные заметные слои:** базовый `debian:trixie` (`110 MB`) и интерпретатор `Python 3.11` (`52.1 MB`). Наш собственный код (`src/` — `213 kB`), конфиг (`params.yaml` — `12.3 kB`) и модель (`models/` — `24.6 kB`) занимают всего **`~250 kB` (0.04%)**. Дальнейшее существенное сжатие возможно только при отказе от `pandas`/`scikit-learn` в рантайме (например, экспорт модели в ONNX + `onnxruntime`).
+- **Проверка непривилегированного пользователя:** `docker run --rm churn-service:local whoami` → `appuser` (не `root`).
+
 ### Фиксация базового образа по digest (размен)
 
 Базовый образ в [`docker/Dockerfile`](docker/Dockerfile) зафиксирован по криптографическому digest (`python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d`).

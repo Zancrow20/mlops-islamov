@@ -120,3 +120,24 @@ jobs:
               repo: context.repo.repo,
               body,
             });
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Подготовить директорию models для контекста сборки
+        # models/ в .gitignore — на чистом раннере её нет, а Dockerfile делает COPY models/
+        run: mkdir -p models
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Собрать Docker-образ (без публикации)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: false
+          tags: churn-service:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
