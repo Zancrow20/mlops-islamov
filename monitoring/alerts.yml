@@ -19,6 +19,19 @@ groups:
           summary: "Процесс жив, но модель не загружена"
           action: "Проверить доступность MLflow Registry, наличие models/model.joblib и вызвать POST /reload"
 
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(prediction_requests_total{status="error"}[5m]))
+            / clamp_min(sum(rate(prediction_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Доля ошибок предсказаний превысила 5% за последние 5 минут"
+          action: "Проверить логи api по X-Request-ID, статус /health и долю 503/500; шаги в docs/runbook.md (раздел HighErrorRate)"
+
       - alert: HighLatencyP95
         expr: histogram_quantile(0.95, sum(rate(prediction_latency_seconds_bucket[5m])) by (le)) > 0.5
         for: 5m

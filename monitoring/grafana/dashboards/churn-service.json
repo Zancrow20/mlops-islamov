@@ -117,18 +117,18 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.50, sum(rate(prediction_latency_seconds_bucket[5m])) by (le))",
-          "legendFormat": "p50"
+          "expr": "histogram_quantile(0.50, sum(rate(prediction_latency_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p50 ({{endpoint}})"
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum(rate(prediction_latency_seconds_bucket[5m])) by (le))",
-          "legendFormat": "p95"
+          "expr": "histogram_quantile(0.95, sum(rate(prediction_latency_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p95 ({{endpoint}})"
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.99, sum(rate(prediction_latency_seconds_bucket[5m])) by (le))",
-          "legendFormat": "p99"
+          "expr": "histogram_quantile(0.99, sum(rate(prediction_latency_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p99 ({{endpoint}})"
         }
       ],
       "fieldConfig": {

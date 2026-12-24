@@ -27,6 +27,7 @@ htmlcov/
 !/reports/*.md
 !/reports/mlflow_compare.png
 !/reports/ci_blocked_pr.png
+!/reports/grafana_load_test.png
 
 # MLflow локальный бэкенд
 mlruns/
