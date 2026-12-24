@@ -9,7 +9,7 @@
 - **Тип задачи:** бинарная классификация (предсказание вероятности ухода клиента).
 - **Данные:** 20 000 записей (доля оттока ~20.6%), генерируются локально модулем `src/data/generate.py` с фиксированным `seed` из `params.yaml` для офлайн-воспроизводимости и управляемого дрейфа.
 - **Признаки:** 5 числовых (`tenure_months`, `monthly_charges`, `total_charges`, `num_support_calls`, `avg_monthly_gb`), 3 категориальных (`contract_type`, `internet_service`, `payment_method`), 2 бинарных (`has_tech_support`, `is_senior`). Идентификатор `customer_id` исключён.
-- **Метрики на валидации (`data/processed/val.csv`) и тесте (`data/processed/test.csv`):** `ROC-AUC`, `PR-AUC`, `F1` (порог задаётся в `params.yaml` → `evaluate.threshold`, сейчас `0.241`).
+- **Метрики на валидации (`data/processed/val.csv`) и тесте (`data/processed/test.csv`):** `ROC-AUC`, `PR-AUC`, `F1` (порог задаётся в `params.yaml` -> `evaluate.threshold`, сейчас `0.241`).
 
 ## Требования и быстрый старт
 
@@ -110,7 +110,7 @@ make serve                         # запустить FastAPI-сервис л�
 
 ### Занятие 5. Пайплайны DVC
 
-- Описан воспроизводимый 5-стадийный пайплайн в [`dvc.yaml`](dvc.yaml) (`generate` → `prepare` → `validate` → `train` → `evaluate`), зафиксирован [`dvc.lock`](dvc.lock).
+- Описан воспроизводимый 5-стадийный пайплайн в [`dvc.yaml`](dvc.yaml) (`generate` -> `prepare` -> `validate` -> `train` -> `evaluate`), зафиксирован [`dvc.lock`](dvc.lock).
 - Реализована стадия валидации данных ([`src/data/validate.py`](src/data/validate.py), `reports/validation.json`), блокирующая обучение при нарушении порогов.
 - Добавлено сохранение ROC-кривой (`reports/roc.json`, `dvc plots show`) и цель `make pipeline` в [`Makefile`](Makefile).
 - Проверено воспроизведение с нуля в чистом клоне и проведены 3 эксперимента отдельными коммитами с `dvc metrics diff` ([`reports/EXPERIMENTS.md`](reports/EXPERIMENTS.md)).
@@ -119,7 +119,7 @@ make serve                         # запустить FastAPI-сервис л�
 
 - Подключён MLflow Tracking в [`src/train.py`](src/train.py) (параметры, числовые метрики, теги `git_sha` и `data_md5`, артефакты `params.yaml`, `roc_curve.png`, `confusion_matrix.png` и модель с сигнатурой) с выключателем `--no-mlflow` для `dvc.yaml`.
 - Проведено 12 экспериментов по всем 3 алгоритмам (`logreg`, `gradient_boosting`, `random_forest`, ≥ 3 набора гиперпараметров на каждый), скриншот сравнения — [`reports/mlflow_compare.png`](reports/mlflow_compare.png).
-- Подобран оптимальный порог классификации `0.241`, добавлен генератор лидерборда [`scripts/leaderboard.py`](scripts/leaderboard.py) (`make leaderboard` → [`reports/LEADERBOARD.md`](reports/LEADERBOARD.md)).
+- Подобран оптимальный порог классификации `0.241`, добавлен генератор лидерборда [`scripts/leaderboard.py`](scripts/leaderboard.py) (`make leaderboard` -> [`reports/LEADERBOARD.md`](reports/LEADERBOARD.md)).
 
 ## Выбор модели
 
@@ -143,7 +143,7 @@ make serve                         # запустить FastAPI-сервис л�
      cgr.dev/chainguard/minio server /data --console-address ":9001"
    ```
 
-   - `http://localhost:9001` - адрес веб-консоли; здесь надо будет авторизоваться и после этого создать бакет `mlops`: Слева Buckets → Create Bucket → имя: `mlops` → Create Bucket.
+   - `http://localhost:9001` - адрес веб-консоли; здесь надо будет авторизоваться и после этого создать бакет `mlops`: Слева Buckets -> Create Bucket -> имя: `mlops` -> Create Bucket.
 
 3. Чтобы настроить ключи доступа для DVC к MinIO локально нужно выполнить 2 команды:
    - `dvc remote modify --local minio access_key_id change_user` - выставляет логин пользователя в локальном конфиге `.dvc/config.local` (не идет в репо, находится в `.gitignore`).
@@ -192,7 +192,7 @@ pytest --cov=src --cov-report=term-missing             # прогон с отч�
 Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускается на каждый Pull Request и push в `main` двумя параллельными job:
 
 - **`quality`** — `ruff check`, `ruff format --check` (`src tests scripts`) и `pytest --cov=src`;
-- **`pipeline`** — воспроизведение на 4000 строках (`generate` → `prepare` → `train --no-mlflow` → `evaluate` с quality gate), публикация артефакта `reports/` и комментария с таблицей метрик в PR.
+- **`pipeline`** — воспроизведение на 4000 строках (`generate` -> `prepare` -> `train --no-mlflow` -> `evaluate` с quality gate), публикация артефакта `reports/` и комментария с таблицей метрик в PR.
 
 **Кэширование окружения (`.venv` через `actions/cache@v4`):** ключ кэша включает ОС, точную версию Python и хеш `requirements*.txt` — при cache hit шаг установки зависимостей пропускается полностью.
 
@@ -313,7 +313,7 @@ make docker-run                    # запустить контейнер с м
 | 1. Исходный (`python:3.11`, без `.dockerignore`, single-stage, `requirements.txt`) |       `1.06 GB` |      `1.38 GB` |    `5.49 GB` |                  базовый |
 | 2. + `.dockerignore`                                                               |       `2.65 kB` |      `1.07 GB` |    `4.00 GB` |       `−310 MB` (`−22%`) |
 | 3. + `python:3.11-slim` + `--no-cache-dir`                                         |       `2.01 kB` |       `517 MB` |    `2.40 GB` |       `−553 MB` (`−52%`) |
-| 4. + multi-stage (`builder` → `runtime`, без `build-essential`)                    |       `2.01 kB` |       `413 MB` |    `1.98 GB` |       `−104 MB` (`−20%`) |
+| 4. + multi-stage (`builder` -> `runtime`, без `build-essential`)                   |       `2.01 kB` |       `413 MB` |    `1.98 GB` |       `−104 MB` (`−20%`) |
 | 5. + отдельные `docker/requirements-service.txt` (`churn-service:local`)           |        `< 1 MB` |   **`162 MB`** | **`768 MB`** |   **`−251 MB` (`−61%`)** |
 
 Итого: размер образа снижен с **`1.38 GB` до `162 MB` (в 8.5×)**, место на диске — с `5.49 GB` до `768 MB` (в 7.1×), контекст сборки — с `1.06 GB` до `2.65 kB`.
@@ -322,7 +322,7 @@ make docker-run                    # запустить контейнер с м
 
 - **Самый тяжёлый слой:** `COPY --from=builder /install /usr/local` — **`438 MB`** (~72% от суммы слоёв). В нём лежат рантайм-библиотеки научного стека (`scipy`, `scikit-learn`, `pandas`, `numpy`) вместе с их нативными C/C++/Fortran-расширениями и OpenBLAS.
 - **Остальные заметные слои:** базовый `debian:trixie` (`110 MB`) и интерпретатор `Python 3.11` (`52.1 MB`). Наш собственный код (`src/` — `213 kB`), конфиг (`params.yaml` — `12.3 kB`) и модель (`models/` — `24.6 kB`) занимают всего **`~250 kB` (0.04%)**. Дальнейшее существенное сжатие возможно только при отказе от `pandas`/`scikit-learn` в рантайме (например, экспорт модели в ONNX + `onnxruntime`).
-- **Проверка непривилегированного пользователя:** `docker run --rm churn-service:local whoami` → `appuser` (не `root`).
+- **Проверка непривилегированного пользователя:** `docker run --rm churn-service:local whoami` -> `appuser` (не `root`).
 
 ### Фиксация базового образа по digest (размен)
 
@@ -340,6 +340,58 @@ make docker-run                    # запустить контейнер с м
 | `perl 5.40.1-6+deb13u1` (Debian base)         | `CVE-2026-151128` (CRITICAL), `CVE-2026-151129` (CRITICAL), `CVE-2026-148636` (HIGH) | `not fixed` | **Неприменимо (not applicable):** `perl` не используется сервисом инференса, попал транзитивно из базового `debian:trixie`. Фикса в Debian пока нет; отслеживаем обновление базового digest (или переход на distroless/Chainguard).                                                                              |
 | `wheel 0.45.1` (базовый Python image)         | `CVE-2026-24049` (HIGH, Path Traversal)                                              | `0.46.2`    | **Неприменимо в рантайме:** уязвимость относится к распаковке `.whl`-архивов при установке пакетов; в `runtime`-контейнере пакеты не устанавливаются, пользовательский ввод проходит только через Pydantic и `scikit-learn`. Закрывается обновлением `wheel>=0.46.2` или удалением сборочных утилит в `runtime`. |
 | `jaraco-context 5.3.0` (базовый Python image) | `CVE-2026-23949` (HIGH)                                                              | `6.1.0`     | **Неприменимо в рантайме:** сборочная зависимость `setuptools` из базового образа, не импортируется и не вызывается в коде инференса. Закрывается обновлением `jaraco.context>=6.1.0` или обновлением базового digest.                                                                                           |
+
+## Локальный прод-стенд (`docker-compose`)
+
+Полный стек описан в [`docker/docker-compose.yml`](docker/docker-compose.yml) (`name: churn-mlops`). Секреты (пароли PostgreSQL и MinIO) вынесены в локальный `.env` (в `.gitignore`), шаблон — [`.env.example`](.env.example).
+
+```bash
+cp .env.example .env               # задать локальные пароли (без URL-символов : @ / ? # %)
+make up                            # собрать и поднять весь стенд (с нуля ~12 с)
+make down                          # остановить контейнеры (тома pgdata/miniodata сохраняются)
+```
+
+### Схема стенда
+
+```mermaid
+flowchart LR
+    Host["Хост (браузер / curl / src.train)"]
+
+    subgraph Net["Внутренняя сеть Docker Compose (churn-mlops_default)"]
+        API["api — FastAPI (churn-service:local)<br/>порт 8000 · лимит 512M"]
+        MLflow["mlflow — Tracking & Registry<br/>порт 5000 (--serve-artifacts) · лимит 768M"]
+        PG["postgres — PostgreSQL 16 Alpine<br/>порт 5432 · лимит 256M"]
+        MinIO["minio — S3 (Chainguard MinIO)<br/>порты 9000 / 9001 · лимит 256M"]
+        Init["minio-init (one-shot, Exited 0)<br/>создаёт бакет mlflow · лимит 128M"]
+    end
+
+    ModelsVol[("Bind mount (ro)<br/>../models:/app/models")]
+    PGVol[("Volume<br/>pgdata")]
+    MinIOVol[("Volume<br/>miniodata")]
+
+    Host -->|"localhost:8000"| API
+    Host -->|"localhost:5001 -> 5000"| MLflow
+    Host -->|"localhost:9000 / 9001"| MinIO
+
+    API -->|"HTTP http://mlflow:5000 (@champion)"| MLflow
+    API -.->|"фолбэк при недоступности MLflow"| ModelsVol
+    MLflow -->|"SQL postgres:5432"| PG
+    MLflow -->|"S3 http://minio:9000 (s3://mlflow/)"| MinIO
+    Init -->|"mc mb local/mlflow"| MinIO
+
+    PG --- PGVol
+    MinIO --- MinIOVol
+```
+
+_Порт MLflow проброшен наружу как `5001:5000` (на macOS порт `5000` занят AirPlay Receiver); внутри compose-сети сервисы общаются исключительно по именам (`mlflow:5000`, `postgres:5432`, `minio:9000`)._
+
+### Проверка отказоустойчивости (фолбэк при падении MLflow)
+
+1. В поднятом стенде обучили модель `MLFLOW_TRACKING_URI=http://localhost:5001 python -m src.train`, назначили v1 алиас `@champion` и перевели `api` на Registry через `POST /reload` -> `registry:churn-classifier@champion (v1)`.
+2. Остановили контейнер MLflow: `docker compose --env-file .env -f docker/docker-compose.yml stop mlflow`.
+3. **Уже работающий `api`:** `POST /predict` продолжил отвечать `200 OK` (`churn_probability: 0.925187`, `29.6 мс`) из модели в памяти.
+4. **Перезагрузка без MLflow (`POST /reload`):** за **`419.2 мс`** в логах зафиксирован `WARNING` о недоступности `http://mlflow:5000` с ошибкой `NameResolutionError` с тем же `X-Request-ID`, после чего сервис автоматически переключился на локальный файл (`registry:churn-classifier@champion (v1)` -> `local:logreg@7dddbc0` из read-only тома `../models`).
+5. Повторный `POST /predict` вернул идентичный прогноз `0.925187` за **`11.3 мс`** — отказ вспомогательного сервиса Registry не прерывает работу инференса.
 
 ## Правила проекта
 
