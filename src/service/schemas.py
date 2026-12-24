@@ -86,3 +86,13 @@ class ReloadResponse(BaseModel):
     status: str
     previous_version: str
     model_version: str
+
+
+class ModelInfoResponse(BaseModel):
+    source: str
+    version: str
+    git_sha: str
+    registered_at: Optional[str] = None
+    name: Optional[str] = None
+    alias: Optional[str] = None
+    run_id: Optional[str] = None

@@ -21,6 +21,7 @@ from src.service.schemas import (
     Explanation,
     FeatureContribution,
     HealthResponse,
+    ModelInfoResponse,
     Prediction,
     ReloadResponse,
 )
@@ -42,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Churn Prediction Service",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -81,6 +82,12 @@ def health() -> HealthResponse:
         model_loaded=holder.loaded,
         model_version=holder.version,
     )
+
+
+@app.get("/model/info", response_model=ModelInfoResponse, tags=["service"])
+def model_info() -> ModelInfoResponse:
+    """Возвращает подробные метаданные активной модели (версия, git_sha, дата регистрации)."""
+    return ModelInfoResponse(**holder.version_details())
 
 
 @app.post("/predict", response_model=Prediction, tags=["inference"])
