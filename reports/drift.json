@@ -1,0 +1,87 @@
+{
+  "dataset_drift": true,
+  "share_of_drifted_columns": 0.36363636363636365,
+  "n_drifted_columns": 4,
+  "n_columns": 11,
+  "drifted_columns": [
+    "internet_service",
+    "monthly_charges",
+    "num_support_calls",
+    "total_charges"
+  ],
+  "target_drift": {
+    "detected": false,
+    "stattest_name": "Jensen-Shannon distance",
+    "score": 0.08605642487217396
+  },
+  "drift_by_column": {
+    "avg_monthly_gb": {
+      "drift_detected": false,
+      "stattest_name": "Wasserstein distance (normed)",
+      "drift_score": 0.00985746039776418
+    },
+    "churn": {
+      "drift_detected": false,
+      "stattest_name": "Jensen-Shannon distance",
+      "drift_score": 0.08605642487217396
+    },
+    "contract_type": {
+      "drift_detected": false,
+      "stattest_name": "Jensen-Shannon distance",
+      "drift_score": 0.09144459776536193
+    },
+    "has_tech_support": {
+      "drift_detected": false,
+      "stattest_name": "Jensen-Shannon distance",
+      "drift_score": 0.005046925716209891
+    },
+    "internet_service": {
+      "drift_detected": true,
+      "stattest_name": "Jensen-Shannon distance",
+      "drift_score": 0.11686399181738928
+    },
+    "is_senior": {
+      "drift_detected": false,
+      "stattest_name": "Jensen-Shannon distance",
+      "drift_score": 0.0011945420904343237
+    },
+    "monthly_charges": {
+      "drift_detected": true,
+      "stattest_name": "Wasserstein distance (normed)",
+      "drift_score": 0.824803315150407
+    },
+    "num_support_calls": {
+      "drift_detected": true,
+      "stattest_name": "Wasserstein distance (normed)",
+      "drift_score": 0.5739478357558012
+    },
+    "payment_method": {
+      "drift_detected": false,
+      "stattest_name": "Jensen-Shannon distance",
+      "drift_score": 0.003422180006633587
+    },
+    "tenure_months": {
+      "drift_detected": false,
+      "stattest_name": "Wasserstein distance (normed)",
+      "drift_score": 0.031116848057404497
+    },
+    "total_charges": {
+      "drift_detected": true,
+      "stattest_name": "Wasserstein distance (normed)",
+      "drift_score": 0.4587202120664055
+    }
+  },
+  "drift_share_threshold": 0.3,
+  "segment": null,
+  "model_impact": {
+    "reference_rows": 14000,
+    "current_rows": 5000,
+    "reference_churn_rate": 0.20585714285714285,
+    "current_churn_rate": 0.3122,
+    "median_probability_reference": 0.14285156452685277,
+    "median_probability_current": 0.26933535043968165,
+    "reference_roc_auc": 0.8075011921938813,
+    "current_roc_auc": 0.788325830308,
+    "roc_auc_delta": -0.019175361885881315
+  }
+}

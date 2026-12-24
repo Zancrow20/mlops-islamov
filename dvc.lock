@@ -150,14 +150,16 @@ stages:
       size: 1773
     - path: src/evaluate.py
       hash: md5
-      md5: 0a60756961a68ae5467a183b7997cfaf
-      size: 2796
+      md5: e64f04990a815a6fed9958cc56c0c042
+      size: 8690
     params:
       params.yaml:
         data.processed_dir: data/processed
         evaluate:
           threshold: 0.241
           min_roc_auc: 0.75
+          min_roc_auc_segment: 0.7
+          min_segment_size: 200
         features:
           numeric:
           - tenure_months
