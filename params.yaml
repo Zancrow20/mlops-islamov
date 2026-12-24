@@ -50,6 +50,8 @@ train:
 evaluate:
   threshold: 0.241
   min_roc_auc: 0.75
+  min_roc_auc_segment: 0.70
+  min_segment_size: 200
 
 validate:
   min_rows: 5000
@@ -67,3 +69,9 @@ service:
   model_alias: champion
   model_path: models/model.joblib
   min_roc_auc_delta: 0.005
+
+monitoring:
+  drift_share: 0.3
+  reference_path: data/processed/train.csv
+  drift_html_path: reports/drift.html
+  drift_json_path: reports/drift.json
