@@ -169,3 +169,15 @@ def test_model_info_returns_metadata(client: TestClient) -> None:
     assert body["source"] == "registry"
     assert body["version"] == "3"
     assert body["git_sha"] == "6111258"
+
+
+def test_metrics_endpoint_exposes_prometheus_metrics(client: TestClient) -> None:
+    client.post("/predict", json=VALID)
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    body = resp.text
+    assert "prediction_requests_total" in body
+    assert "prediction_latency_seconds_bucket" in body
+    assert 'le="0.3"' in body
+    assert "prediction_probability_bucket" in body
+    assert "model_loaded" in body
