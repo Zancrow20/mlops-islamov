@@ -150,3 +150,22 @@ def test_reload_failure_returns_500_and_keeps_old_model(client: TestClient) -> N
         resp = client.post("/reload")
     assert resp.status_code == 500
     assert client.get("/health").json()["model_loaded"] is True
+
+
+def test_model_info_returns_metadata(client: TestClient) -> None:
+    fake_details = {
+        "source": "registry",
+        "name": "churn-classifier",
+        "alias": "champion",
+        "version": "3",
+        "registered_at": "2026-12-24 12:00:00 UTC",
+        "git_sha": "6111258",
+        "run_id": "abc123",
+    }
+    with patch.object(app_module.holder, "version_details", return_value=fake_details):
+        resp = client.get("/model/info")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["source"] == "registry"
+    assert body["version"] == "3"
+    assert body["git_sha"] == "6111258"
