@@ -18,6 +18,7 @@ htmlcov/
 /models/**
 !/models/**/
 !/models/**/*.dvc
+!/models/.gitkeep
 
 # Метрики и отчёты — маленькие, их держим в Git:
 # так работают `dvc metrics diff` и сравнение между коммитами

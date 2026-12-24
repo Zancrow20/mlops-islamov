@@ -30,7 +30,7 @@ test:            ## Прогнать тесты
 	pytest
 
 lint:            ## Проверить стиль
-	ruff check src tests
+	ruff check src tests scripts
 
 pipeline: 		## Воспроизвести пайплайн
 	dvc repro
