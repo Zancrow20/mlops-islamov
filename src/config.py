@@ -17,6 +17,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PARAMS_PATH = Path(os.getenv("PARAMS_PATH", PROJECT_ROOT / "params.yaml"))
 
 
+def mlflow_tracking_uri(params: dict[str, Any]) -> str:
+    """Приоритет у переменной окружения MLFLOW_TRACKING_URI (для Docker Compose / CI)."""
+    return os.getenv("MLFLOW_TRACKING_URI") or params["mlflow"]["tracking_uri"]
+
+
 def load_params(path: Path = PARAMS_PATH) -> dict[str, Any]:
     """Читает params.yaml. Кэш не нужен: файл маленький, а неявный кэш путает."""
     with open(path, encoding="utf-8") as f:

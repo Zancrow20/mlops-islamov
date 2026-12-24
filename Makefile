@@ -49,3 +49,9 @@ docker-build:    ## Собрать Docker-образ сервиса
 
 docker-run:      ## Запустить контейнер с монтированием models/ (ro)
 	docker run --rm -p 8000:8000 -v $(PWD)/models:/app/models:ro churn-service:local
+
+up:              ## Поднять локальный прод-стенд (docker compose)
+	docker compose -f docker/docker-compose.yml up -d --build
+
+down:            ## Погасить стенд (тома сохраняются)
+	docker compose -f docker/docker-compose.yml down

@@ -1,0 +1,9 @@
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+
+RUN pip install --no-cache-dir \
+    "mlflow==2.22.5" \
+    "SQLAlchemy>=2.0,<2.1" \
+    "psycopg2-binary>=2.9,<3.0" \
+    "boto3>=1.34,<2.0"
+
+EXPOSE 5000

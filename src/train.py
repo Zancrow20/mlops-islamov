@@ -27,7 +27,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 from sklearn.pipeline import Pipeline
 
-from src.config import TARGET, feature_columns, load_params, resolve
+from src.config import TARGET, feature_columns, load_params, mlflow_tracking_uri, resolve
 from src.features import build_preprocessor
 from src.logging_setup import setup_logging
 
@@ -54,7 +54,7 @@ def log_to_mlflow(
     from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay
 
     mlflow_cfg = params["mlflow"]
-    mlflow.set_tracking_uri(mlflow_cfg["tracking_uri"])
+    mlflow.set_tracking_uri(mlflow_tracking_uri(params))
     mlflow.set_experiment(mlflow_cfg["experiment_name"])
 
     name = params["train"]["model"]

@@ -9,7 +9,7 @@ from typing import Any
 
 import joblib
 
-from src.config import feature_columns, load_params, resolve
+from src.config import feature_columns, load_params, mlflow_tracking_uri, resolve
 from src.logging_setup import setup_logging
 
 log = setup_logging()
@@ -58,7 +58,7 @@ class ModelHolder:
                 import mlflow
                 from mlflow import MlflowClient
 
-                mlflow.set_tracking_uri(params["mlflow"]["tracking_uri"])
+                mlflow.set_tracking_uri(mlflow_tracking_uri(params))
                 client = MlflowClient()
                 name = params["mlflow"]["registered_model_name"]
                 alias = params["service"]["model_alias"]
@@ -108,7 +108,7 @@ class ModelHolder:
             import mlflow.sklearn
             from mlflow import MlflowClient
 
-            mlflow.set_tracking_uri(params["mlflow"]["tracking_uri"])
+            mlflow.set_tracking_uri(mlflow_tracking_uri(params))
             name = params["mlflow"]["registered_model_name"]
             alias = params["service"]["model_alias"]
             model_uri = f"models:/{name}@{alias}"
