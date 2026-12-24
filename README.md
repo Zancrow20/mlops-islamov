@@ -13,6 +13,12 @@
 
 ## Требования и быстрый старт
 
+### Запуск готового образа одной строкой (GHCR)
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/zancrow20/mlops-islamov:1.0.0
+```
+
 Рекомендуемая версия Python: **3.11** (из-за зафиксированных версий `evidently==0.4.40`, `mlflow<3.0`, `prefect<3.0` в `requirements.txt`).
 
 ```bash

@@ -6,7 +6,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
     && rm -rf /var/lib/apt/lists/*
 
 COPY docker/requirements-service.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements-service.txt
+COPY docker/requirements-service.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements-service.txt \
+    && find /install -type d \( -name "__pycache__" -o -name "tests" -o -name "test" \) -exec rm -rf {} + \
+    && find /install -type f \( -name "*.pyc" -o -name "*.pyo" -o -name "*.a" \) -delete
 
 # ---------- финальный образ ----------
 FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS runtime
